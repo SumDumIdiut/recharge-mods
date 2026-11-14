@@ -134,7 +134,7 @@ wss.on('connection', (ws, req) => {
   ws.on('pong', () => { ws.isAlive = true; });
 
   clients.set(id, {
-    ws, name: 'Player' + id, nameColor: '#FFFFFF', dotColor: '#3399FF',
+    ws, name: 'Player' + id, nameColor: '#FFFFFF', dotColor: '#3399FF', nameGradient: '',
     lobbyId: null, ip, msgCount: 0, msgWindowStart: Date.now(),
   });
   send(ws, { type: 'welcome', id });
@@ -174,6 +174,15 @@ function sanitizeName(s, maxLen) {
   return s.replace(/[\x00-\x1F\x7F]/g, '').slice(0, maxLen);
 }
 
+// A trusted packed gradient: 2-6 #rrggbb stops joined by commas, else '' (only clean hex is forwarded).
+function sanitizeGradient(s) {
+  const parts = String(s).split(',');
+  if (parts.length < 2 || parts.length > 6) return '';
+  const hex = /^#[0-9a-fA-F]{6}$/;
+  for (const p of parts) if (!hex.test(p)) return '';
+  return parts.join(',');
+}
+
 function clampNum(v, fallback, min, max) {
   if (!Number.isFinite(v)) return fallback;
   if (v < min) return min;
@@ -192,6 +201,7 @@ function handleMessage(id, msg) {
       const hexRe = /^#[0-9a-fA-F]{6}$/;
       if (hexRe.test(msg.nameColor)) c.nameColor = msg.nameColor;
       if (hexRe.test(msg.dotColor)) c.dotColor = msg.dotColor;
+      if (typeof msg.nameGradient === 'string') c.nameGradient = sanitizeGradient(msg.nameGradient);
       states.set(id, {
         x: clampNum(msg.x, 0, -1e9, 1e9), // world space (origin-independent), so it can get large in the full game
         y: clampNum(msg.y, 0, -1e9, 1e9),
@@ -313,6 +323,7 @@ setInterval(() => {
         name: clients.get(id).name,
         nameColor: clients.get(id).nameColor,
         dotColor: clients.get(id).dotColor,
+        nameGradient: clients.get(id).nameGradient,
         ...states.get(id),
       }));
 
