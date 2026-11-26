@@ -135,6 +135,7 @@ wss.on('connection', (ws, req) => {
 
   clients.set(id, {
     ws, name: 'Player' + id, nameColor: '#FFFFFF', dotColor: '#3399FF', nameGradient: '',
+    skin: '', avatar: '', banner: '', bannerColor: '',
     lobbyId: null, ip, msgCount: 0, msgWindowStart: Date.now(),
   });
   send(ws, { type: 'welcome', id });
@@ -202,6 +203,12 @@ function handleMessage(id, msg) {
       if (hexRe.test(msg.nameColor)) c.nameColor = msg.nameColor;
       if (hexRe.test(msg.dotColor)) c.dotColor = msg.dotColor;
       if (typeof msg.nameGradient === 'string') c.nameGradient = sanitizeGradient(msg.nameGradient);
+      // Ghost identity: the player's skin folder and hub avatar/banner. Only the hub's
+      // own avatar/banner paths are accepted so a ghost never fetches an arbitrary URL.
+      if (typeof msg.skin === 'string' && msg.skin.length <= 80) c.skin = msg.skin;
+      if (typeof msg.avatar === 'string' && msg.avatar.length <= 160 && msg.avatar.startsWith('/api/avatars/')) c.avatar = msg.avatar;
+      if (typeof msg.banner === 'string' && msg.banner.length <= 160 && msg.banner.startsWith('/api/banners/')) c.banner = msg.banner;
+      if (hexRe.test(msg.bannerColor)) c.bannerColor = msg.bannerColor;
       states.set(id, {
         x: clampNum(msg.x, 0, -1e9, 1e9), // world space (origin-independent), so it can get large in the full game
         y: clampNum(msg.y, 0, -1e9, 1e9),
@@ -324,6 +331,10 @@ setInterval(() => {
         nameColor: clients.get(id).nameColor,
         dotColor: clients.get(id).dotColor,
         nameGradient: clients.get(id).nameGradient,
+        skin: clients.get(id).skin,
+        avatar: clients.get(id).avatar,
+        banner: clients.get(id).banner,
+        bannerColor: clients.get(id).bannerColor,
         ...states.get(id),
       }));
 
